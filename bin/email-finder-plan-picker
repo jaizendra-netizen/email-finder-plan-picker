@@ -1,0 +1,46 @@
+#!/usr/bin/env perl
+use strict;
+use warnings;
+use FindBin qw($Bin);
+use lib "$Bin/../lib";
+use Getopt::Long;
+use PlanPicker qw(findymail_need findymail_pick prospeo_need prospeo_pick prospeo_calls findymail_calls);
+
+my %o = (hit_rate => 1, phones => 0, eu_share => 0, verify => 0, billing => 'monthly', users => 1, phone_hit => 1);
+GetOptions(\%o, 'people=i', 'hit-rate=f' => \$o{hit_rate}, 'phones=i', 'eu-share=f' => \$o{eu_share},
+           'phone-hit=f' => \$o{phone_hit}, 'verify=i', 'billing=s', 'users=i') or die "bad options\n";
+die "usage: email-finder-plan-picker --people N [--hit-rate 0.7] [--phones N] [--eu-share 0.3] [--verify N] [--billing monthly|annual] [--users N]\n"
+    unless defined $o{people} && $o{billing} =~ /^(monthly|annual)$/ && $o{hit_rate} >= 0 && $o{hit_rate} <= 1;
+
+print "Source: $PlanPicker::SOURCE ($PlanPicker::READ)\n";
+print "People a month: $o{people}, hit rate $o{hit_rate}, phones asked for $o{phones}, billing $o{billing}\n\n";
+
+my $fn = findymail_need(people => $o{people}, hit_rate => $o{hit_rate}, phones => $o{phones}, eu_share => $o{eu_share},
+                        phone_hit_rate => $o{phone_hit}, verify_existing => $o{verify});
+print "FINDYMAIL (credit-based plans)\n";
+printf "  %d emails + %d phones (non-EU only) -> %d finder credits; %d verifier credits\n",
+    $fn->{emails_found}, $fn->{phones_found}, $fn->{finder}, $fn->{verifier};
+my $fp = findymail_pick($fn, $o{billing});
+if ($fp) {
+    printf "  cheapest plan: %s, \$%d a month (\$%d a year), %d finder + %d verifier credits a month\n",
+        $fp->{name}, $fp->{price}, $fp->{per_year}, $fp->{credits}, $fp->{credits};
+} else {
+    print "  above Scale 100K: Enterprise is a custom quote\n";
+}
+printf "  API: %d calls, no bulk endpoint; time: not stated (limits are simultaneous requests, 300 at once for name search and verify)\n",
+    findymail_calls($o{people})->{requests};
+print "  misses are free; a find of the same person within 30 days is not charged again; credits roll over up to 2x the allowance\n\n";
+
+my $pn = prospeo_need(people => $o{people}, hit_rate => $o{hit_rate}, phones => $o{phones}, phone_hit_rate => $o{phone_hit});
+print "PROSPEO\n";
+printf "  %d emails, %d of them with a mobile -> %d credits a month\n", $pn->{emails_found}, $pn->{mobiles_found}, $pn->{credits};
+my ($best, $rows) = prospeo_pick($pn, $o{billing}, $o{users});
+for my $r (@$rows) {
+    my $c = prospeo_calls($o{people}, $r);
+    printf "  %-8s %d user(s), \$%d a month (\$%d a year); %d bulk requests of 50, %.1f s at %d a second, %d day(s) at %d a day%s\n",
+        $r->{name}, $r->{users}, $r->{price}, $r->{per_year}, $c->{requests}, $c->{seconds}, $r->{per_sec}, $c->{days}, $r->{per_day},
+        $r->{name} eq $best->{name} ? '  <- cheapest' : '';
+}
+print "  credits are per user (whether they pool across users is not stated; the tool adds them up); credits reset at renewal and do not roll over; add-ons start at 1,000 credits for \$10 (larger sizes not stated, not used)\n";
+print "  a bulk call may count as one request or as 50 against the per-second and daily limits: not stated\n";
+print "  verifying an email you already have: not stated for Prospeo\n";
