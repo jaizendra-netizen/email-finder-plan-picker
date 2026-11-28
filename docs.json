@@ -1,0 +1,10 @@
+{
+  "name": "email-finder-plan-picker",
+  "description": "Perl CLI: cheapest Findymail credit plan or Prospeo plan for a monthly email-finding job (emails, phones, verifications), from the published rules on the OneGTMLab comparison page.",
+  "sidebar": [
+    {
+      "title": "Overview",
+      "href": "/"
+    }
+  ]
+}

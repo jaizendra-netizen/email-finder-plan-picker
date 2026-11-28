@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>email-finder-plan-picker | OneGTMLab</title>
+<meta name="description" content="Perl CLI: cheapest Findymail credit plan or Prospeo plan for a monthly email-finding job (emails, phones, verifications), from the published rules on the OneGTMLab comparison page.">
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1b1f23}pre{background:#f6f8fa;padding:1rem;overflow:auto}code{background:#f6f8fa;padding:.1em .3em}table{border-collapse:collapse}td,th{border:1px solid #d0d7de;padding:.3rem .6rem}</style>
+</head><body>
+<main>
+<h1 dir="auto">email-finder-plan-picker</h1>
+<p dir="auto">A small Perl command-line tool (core modules only) for the comparison<br>
+<a href="https://www.onegtmlab.dev/tool-directory/compare/findymail-vs-prospeo">Findymail vs Prospeo</a> in the OneGTMLab tool directory.<br>
+Give it the people you look up in a month, your hit rate and how many mobiles you want, and it picks the cheapest Findymail credit-based plan and the cheapest Prospeo plan.<br>
+The page was verified on 25 Oct 2026 and read again on 28 Nov 2026; where it is silent the tool prints "not stated".</p>
+<p dir="auto">What the page says, and what the tool does with it:</p>
+<ul dir="auto">
+<li><strong>Findymail credits:</strong> 1 finder credit per verified email found, misses are free, 10 credits per phone found for non-EU people only, and a verification of an email you already have costs 1 verifier credit whatever the result.<br>
+The credit-based plans have equal finder and verifier pools: Basic 1,000 ($49 monthly, $41 a month billed annually), Starter 5,000 ($99 or $83), Business 15,000 ($249 or $208), Business Plus 30,000 ($399 or $333),<br>
+Scale 50K ($549 or $458) and Scale 100K ($849 or $708). Credits roll over up to 2x the plan allowance. The usage-based plans publish no numeric limits, so they are not modelled; Enterprise is a quote.<br>
+The tool takes the larger of your two pools and picks the cheapest plan that covers it; <code class="notranslate">--eu-share</code> removes phones for EU people.</li>
+<li><strong>Prospeo credits:</strong> 1 credit per verified email found, 10 per mobile found with the email included, nothing when there is no match. Plans are per user: Starter 2,000 credits ($49 monthly, $37 a month billed yearly),<br>
+Growth 5,000 ($99 or $74), Pro 15,000 ($249 or $187); credits reset at renewal and do not roll over. The tool works out how many users each plan needs and which is cheapest (the page says credits are per user; whether they pool is not stated, so it adds them up).</li>
+<li><strong>Speed and calls:</strong> Prospeo bulk enrich takes 50 people per request, with enrich limits of 5 a second and 2,000 a day on Starter, 5 a second and 5,000 a day on Growth, 30 a second and 500,000 a day on Pro.<br>
+Findymail has no bulk endpoint, one call per person, with limits on simultaneous requests (300 at once for name search and verify), so the tool prints its time as not stated.</li>
+</ul>
+<div class="highlight highlight-source-shell" dir="auto"><pre class="notranslate">perl bin/email-finder-plan-picker --people 4000 --hit-rate 0.7 --phones 300 --eu-share 0.3 --verify 500
+perl bin/email-finder-plan-picker --people 20000 --hit-rate 0.6 --billing annual --users 2</pre></div>
+<p dir="auto">Hit rate, phones and verifications are your numbers; the page gives none. Prices change, so re-read the page before you rely on a figure.</p>
+<h2 dir="auto">Test</h2>
+<div class="highlight highlight-source-shell" dir="auto"><pre class="notranslate">prove -l t</pre></div>
+<p dir="auto">The list sizes and rates in <code class="notranslate">examples/</code> are made up for illustration. MIT licensed.</p>
+</main>
+<footer><p>Source: <a href="https://github.com/jaizendra-netizen/email-finder-plan-picker">github.com/jaizendra-netizen/email-finder-plan-picker</a>. Maintained by <a href="https://www.onegtmlab.dev">OneGTMLab</a>.</p></footer>
+</body></html>
